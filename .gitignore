@@ -35,8 +35,9 @@ app/st_chat/st_chatclient
 app/st_hookdemo/st_hookdemo
 app/st_hookdemo/blocking_client
 # 复刻样例（st_muduo/st_uws/st_skynet）构建产物
+# 注意：st_uws 只忽略确切二进制名，st_uws_* 会误伤源码 st_uws_impl.h
 app/st_muduo/st_muduo_*
-app/st_uws/st_uws_*
+app/st_uws/st_uws_server
 app/st_skynet/st_skynet
 **/*.o
 **/*.pcap
