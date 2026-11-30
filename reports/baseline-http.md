@@ -36,7 +36,7 @@ curl health-check against the same server: 5 sequential `GET /` all returned `he
 
 ## How to read this
 
-- Main path is **HTTP short connections** (plan/08 D4=a). Not comparable to wrk-upstream keepalive / pipelining.
+- Main path is **HTTP short connections** (archive-plan-apps-bench-dnsserver D4=a). Not comparable to wrk-upstream keepalive / pipelining.
 - Single OS-thread event loop; `st_wrk` forks worker processes.
 - req/s is `complete / runtime_s` for that one batch, not a sustained 3s load.
 - Server still logs `del event failed` on close (epoll MOD of a closed fd); it did not fail requests in this run.

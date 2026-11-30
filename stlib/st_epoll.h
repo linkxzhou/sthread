@@ -19,11 +19,13 @@ namespace stlib {
 typedef struct {
   int32_t fd;
   int32_t mask;
+  uint32_t seq; /* fd 代际：对抗旧 socket 迟到事件与 fd 复用竞态 */
 } StFiredEvent;
 
 typedef struct {
   int32_t mask; /* one of READABLE|WRITABLE */
   void *client_data;
+  uint32_t seq; /* 每次「冷注册」（mask 从无到有）递增；ClearFd 时递增 */
 } StFileEvent;
 
 /* 用途：Linux epoll 后端；与 st_kqueue.h 中同名类公开接口必须一致。
@@ -82,6 +84,9 @@ public:
       return DelEvent(fd, m_file_[fd].mask);
     }
 
+    if (m_file_[fd].mask == ST_NONE) {
+      m_file_[fd].seq++; /* 冷注册：fd 复用后首次注册，进入新代际 */
+    }
     struct epoll_event ee = {0}; /* avoid valgrind warning */
     int32_t op = (m_file_[fd].mask == ST_NONE) ? EPOLL_CTL_ADD : EPOLL_CTL_MOD;
 
@@ -90,7 +95,7 @@ public:
       ee.events |= EPOLLIN;
     if (mask & ST_WRITEABLE)
       ee.events |= EPOLLOUT;
-    ee.data.fd = fd;
+    ee.data.u64 = ((uint64_t)(uint32_t)fd << 32) | m_file_[fd].seq;
 
     if (epoll_ctl(m_epfd_, op, fd, &ee) == -1) {
       return ST_ERROR;
@@ -121,7 +126,7 @@ public:
       ee.events |= EPOLLIN;
     if (mask & ST_WRITEABLE)
       ee.events |= EPOLLOUT;
-    ee.data.fd = fd;
+    ee.data.u64 = ((uint64_t)(uint32_t)fd << 32) | m_file_[fd].seq;
 
     if (mask != ST_NONE) {
       if (epoll_ctl(m_epfd_, EPOLL_CTL_MOD, fd, &ee) == -1) {
@@ -152,6 +157,23 @@ public:
       return;
     }
     m_file_[fd].mask = ST_NONE;
+    m_file_[fd].seq++; /* fd 代际推进：旧 socket 迟到事件此后失效 */
+  }
+
+  /* 代际查询：Dispatch 比对事件与当前注册是否同一代 fd */
+  uint32_t GetFdSeq(int32_t fd) {
+    if (m_file_ == NULL || fd < 0 || fd >= m_size_) {
+      return 0;
+    }
+    return m_file_[fd].seq;
+  }
+
+  /* 代际推进：事件表 ClearItem 时调用，使旧注册的迟到事件失效 */
+  void BumpFdSeq(int32_t fd) {
+    if (m_file_ == NULL || fd < 0 || fd >= m_size_) {
+      return;
+    }
+    m_file_[fd].seq++;
   }
 
   int32_t Poll(struct timeval *tvp = NULL) {
@@ -176,8 +198,9 @@ public:
         if (e->events & EPOLLHUP)
           mask |= ST_EVERR;
 
-        m_fired_[j].fd = e->data.fd;
+        m_fired_[j].fd = (int32_t)(e->data.u64 >> 32);
         m_fired_[j].mask = mask;
+        m_fired_[j].seq = (uint32_t)(e->data.u64 & 0xFFFFFFFFu);
       }
     }
 

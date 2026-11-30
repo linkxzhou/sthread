@@ -128,7 +128,7 @@ static long pid_vmsize_kb(pid_t pid) {
   return kb;
 }
 
-/* plan/12：5 万短连接之后服务端 VmSize 增量必须小于 64MB。
+/* archive-plan-performance-optimization：5 万短连接之后服务端 VmSize 增量必须小于 64MB。
  * 不是 QPS 门禁。非 Linux 没有 /proc，跳过。 */
 TEST(StStatus, HttpServerVmSizeAfter50k) {
 #if !defined(__linux__)

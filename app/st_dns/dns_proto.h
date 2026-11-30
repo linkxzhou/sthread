@@ -2,7 +2,7 @@
  * Copyright (C) zhoulv2000@163.com
  *
  * 共享最小 DNS 编解码（HEADER + QNAME + TYPE_A）。
- * plan/08 D1=b：先内嵌于 st_dnsserver，Phase 3 抽到本头供 server 与单测共用。
+ * archive-plan-apps-bench-dnsserver D1=b：先内嵌于 st_dnsserver，Phase 3 抽到本头供 server 与单测共用。
  */
 
 #ifndef _ST_DNS_PROTO_H_

@@ -34,6 +34,12 @@ app/st_chat/st_chatserver
 app/st_chat/st_chatclient
 app/st_hookdemo/st_hookdemo
 app/st_hookdemo/blocking_client
+# 复刻样例（st_muduo/st_uws/st_skynet）构建产物
+app/st_muduo/st_muduo_*
+app/st_uws/st_uws_*
+app/st_skynet/st_skynet
+**/*.o
+**/*.pcap
 
 # 运行期日志与一次性压测报告（冻结 baseline-*.md 要提交）
 *.log
@@ -45,3 +51,7 @@ reports/*.log
 # 编辑器 / 系统垃圾
 .DS_Store
 **/.DS_Store
+.session
+.vscode
+.session_tmps
+thirdparty

@@ -116,7 +116,7 @@ run_one() {
   echo ""
   echo "## Notes"
   echo ""
-  echo "- Default listen port is **5353** (plan/08 D5=a); no public resolver involved."
+  echo "- Default listen port is **5353** (archive-plan-apps-bench-dnsserver D5=a); no public resolver involved."
   echo "- Non-A queries get empty ANSWER + NOERROR; this matrix only queries TYPE_A."
   echo "- UDP loopback may still drop under heavy \`-c\`; fail count is in SUMMARY."
   echo "- Same-process **sequential** UDP (one coro, many queries) currently fails after the first lookup; this matrix uses \`-n == -c\` (one query per coroutine)."

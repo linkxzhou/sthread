@@ -11,7 +11,7 @@ sthread 的基础库：日志、网络地址、缓冲池、哈希表、最小堆
 | `st_context.cc` | 协程上下文封装 |
 | `ucontext/ucontext.c` + `asm.S` | get/set/swap/makecontext（含 arm64） |
 
-`st_test.cc`（轻量 `TEST` / `ASSERT_*`）**不进** `libst` / `libmthread`（plan/06 D6），
+`st_test.cc`（轻量 `TEST` / `ASSERT_*`）**不进** `libst` / `libmthread`（archive-plan-stlib-refactor D6），
 只在 `stlib/tests` 与 `tests/` 构建时单独编译。
 
 构建：
@@ -75,7 +75,7 @@ curl -v http://127.0.0.1:8765/
 
 ## 裸宏清单（本期不改名）
 
-生产侧常见宏（改名会牵动全仓库调用点，plan/06 Phase 4 只文档化）：
+生产侧常见宏（改名会牵动全仓库调用点，archive-plan-stlib-refactor Phase 4 只文档化）：
 
 | 前缀 / 名 | 头文件 | 含义 |
 | --- | --- | --- |

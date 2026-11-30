@@ -32,7 +32,7 @@ SUMMARY complete=… requests=… req_per_s=… bytes=… errors=… runtime_us=
 
 ## 压测闭环
 
-与 `st_httpserver` 联调：仓库根 `make bench-http`。短连接为主路径（plan/08 D4=a）。
+与 `st_httpserver` 联调：仓库根 `make bench-http`。短连接为主路径（archive-plan-apps-bench-dnsserver D4=a）。
 
 ## 限制
 

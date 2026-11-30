@@ -1,7 +1,7 @@
 /*
  * Copyright (C) zhoulv2000@163.com
  *
- * Thin Frame facade over StSysSchedule (plan/04 app compatibility).
+ * Thin Frame facade over StSysSchedule (原 plan/04 app 兼容，现 openspec 归档).
  */
 
 #ifndef _ST_FRAME_H_

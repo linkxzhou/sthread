@@ -29,7 +29,7 @@ extern "C" {
 #endif
 
 /*
- * D7（plan/10）：dlsym 两次都失败时改调 libc 本体，不再让 st_* 返回 ENOSYS。
+ * D7（archive-plan-cross-platform-android）：dlsym 两次都失败时改调 libc 本体，不再让 st_* 返回 ENOSYS。
  * 动态链接下 dlsym 成功，行为与原来一致。静态链接 / bionic 上 dlsym 常为 NULL。
  * ST_HOOK=0 时不查 dlsym（留给没有 dlfcn.h 的平台；本期默认仍是 1）。
  */

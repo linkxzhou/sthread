@@ -31,6 +31,34 @@ sthread
 
 示例应用：`app/st_dns`、`app/st_memcacheclient`、`app/st_wrk`、`app/st_httpserver`、`app/st_dnsserver`、`app/st_httpclient`、`app/st_echo`、`app/st_portscan`、`app/st_httpproxy`、`app/st_redisclient`、`app/st_chat`、`app/st_hookdemo`。
 
+## app 目录一览
+
+| 目录 | 产物 | 说明 | 主要依赖 |
+| --- | --- | --- | --- |
+| `st_echo` | `st_echoserver` / `st_echoclient` | TCP 回显服务与压测客户端（`-c N -n M` 带 SUMMARY） | `st_c` API |
+| `st_chat` | `st_chatserver` / `st_chatclient` | 聊天室：`st_notify` / `st_wait` 同线程协程广播 | `st_c` + `st_notify` |
+| `st_dns` | `main` | DNS 客户端：`udp_sendrecv` 查询后退出（联调请走本地 `st_dnsserver`） | `st_c` |
+| `st_dnsserver` | `main` | UDP 权威 DNS 服务（默认 `127.0.0.1:5353`，供 `bench-dns`） | `StServer` |
+| `st_httpserver` | `main` | HTTP 服务（默认 `:8765`，`bench-http` 的被测端） | `StServer` |
+| `st_httpclient` | `st_httpclient` | HTTP 客户端：短连接一问一答，读协议报文结束 | `StClientConnection` |
+| `st_httpproxy` | `st_httpproxy` | HTTP 反向代理：前面 `StServer`，后面 `st_http_exchange` 转发 | `StServer` |
+| `st_memcacheclient` | `main` | Memcache 文本协议客户端（需本机 memcached） | `StExecClientConnection` |
+| `st_redisclient` | `st_redisclient` | RESP 子集客户端，自带 `p50/p99` 统计（需本机 redis-server） | `StExecClientConnection` |
+| `st_wrk` | `wrk` | HTTP 压测工具（协程并发版 wrk，支持 `--json`） | `StClientConnection` |
+| `st_portscan` | `st_portscan` | TCP 端口扫描：ETIME 与 ECONNREFUSED 分类输出 | `st_c` |
+| `st_hookdemo` | `st_hookdemo` / `blocking_client` | syscall hook 演示：`-include` 别名替换阻塞 POSIX 写法 | hook (`st_sys`) |
+| `st_muduo` | `st_muduo_probe` / `st_muduo_echo` / `st_muduo_daytime` / `st_muduo_timer` | muduo Reactor 核心复刻：每 OS 线程独立调度实例（详见 [`app/st_muduo/README.md`](app/st_muduo/README.md)） | `StServer` + 多线程调度 |
+| `st_uws` | `st_uws_server` | uWebSockets 核心复刻：HTTP 路由 + WebSocket（详见 [`app/st_uws/README.md`](app/st_uws/README.md)） | `st_http_util` / `st_sha1` / `st_ws_frame` |
+| `st_skynet` | `st_skynet` | skynet actor 模型复刻：消息队列 + 多 worker（详见 [`app/st_skynet/README.md`](app/st_skynet/README.md)） | 多线程调度 + `StHeapTimer` |
+
+复刻样例（验证 sthread 调度与网络能力，不追求第三方库的完整功能）：
+
+- `app/st_muduo` — 复刻 [muduo](https://github.com/chenshuo/muduo) 的 Reactor 网络库核心：`EventLoop` / `TcpServer` / `Acceptor` / `Connector` / `TcpConnection`，每 OS 线程一个独立调度实例，替代 muduo 的 one loop per thread。含 probe（多调度实例探针）、echo server、daytime client、timer 单测四个程序
+- `app/st_uws` — 复刻 [uWebSockets](https://github.com/uNetworking/uWebSockets) 的 HTTP + WebSocket 服务核心：per-path 回调路由、SHA1 + `Sec-WebSocket-Accept` 握手、RFC 6455 帧编解码（`stlib/st_ws_frame.h`）。echo / broadcast / 200 连接压测通过（约 62,000 msg/s）
+- `app/st_skynet` — 复刻 [skynet](https://github.com/cloudwu/skynet) 的 actor 模型核心：每 actor 一个消息队列、多 worker 线程 dispatch、跨线程消息传递。ping-pong 100 轮跨线程验证通过；本机消息吞吐约 714 万 msg/s
+
+这三个样例共同验证了：多 OS 线程各自持有独立调度实例、fd 代际校验防御 fd 复用竞态（kqueue/epoll 双后端）、消息所有权归回调的消费模型。第三方原始仓库仅作参照，未链接、未拷贝代码，见 `app/` 各目录。
+
 # 环境要求
 
 | 项 | 内容 |
@@ -62,14 +90,14 @@ sthread
 - 实现：`stlib/ucontext/ucontext-arm64.h` + `asm.S`（`NEEDARM64CONTEXT`）
 - 符号：`makecontext` / `swapcontext` 重命名为 `libthread_*`，**避开** Apple `libsystem` 同名函数（布局不兼容，会 SIGSEGV）
 - 栈：`makecontext` 保持 SP 16 字节对齐；`InitContext` 使用 `ss_sp + 16`
-- 冒烟与单测记录见 [`plan/04-regression-checklist.md`](plan/04-regression-checklist.md)
+- 冒烟与单测记录见 [`openspec/changes/archive/2026-11-30-archive-plan-apps-tests-compat/`](openspec/changes/archive/2026-11-30-archive-plan-apps-tests-compat/)
 
-# 验证状态（plan/08 起：HTTP/DNS 压测闭环）
+# 验证状态（archive-plan-apps-bench-dnsserver 起：HTTP/DNS 压测闭环）
 
 | 项 | 状态 |
 | --- | --- |
 | `make lib` / `make -C tests run` / `make -C stlib/tests run` | 三件套门禁 |
-| `make apps` | dns / memcache / wrk / httpserver / dnsserver / httpclient / echo / portscan / hookdemo / redis / httpproxy / chat |
+| `make apps` | dns / memcache / wrk / httpserver / dnsserver / httpclient / echo / portscan / hookdemo / redis / httpproxy / chat / muduo / uws / skynet |
 | `make bench-http` | 起 `st_httpserver`，`st_wrk` 矩阵，报告 `reports/http-*.md` |
 | `make bench-dns` | 起 `st_dnsserver` `:5353`，`st_dns` 协程压测后**退出** |
 | 冻结基线 | [`reports/baseline-http.md`](reports/baseline-http.md) / [`reports/baseline-dns.md`](reports/baseline-dns.md)（标 OS/arch/commit） |
@@ -90,7 +118,7 @@ sthread
 
 ```bash
 make lib                 # 产出 libmthread.a 与 libmthread.so（仓库根）
-make apps                # dns / memcache / wrk / httpserver / dnsserver / httpclient / echo / portscan / hook / redis / proxy / chat
+make apps                # dns / memcache / wrk / httpserver / dnsserver / httpclient / echo / portscan / hook / redis / proxy / chat / muduo / uws / skynet
 make tests               # 编译 tests/ 下的 unittest
 make -C tests run        # 运行核心单测（含 keepalive）
 make bench-http          # HTTP 压测闭环（默认 BENCH_PROFILE=smoke）
@@ -221,6 +249,11 @@ make lib && make -C app/st_echo
 | 带超时的 `st_read` / `st_write` / `st_accept` / … | `#include "src/st_sys.h"` |
 | 同一 OS 线程上的协程通知 `st_notify` / `st_wait` | `#include "src/st_sys.h"` |
 | 连接类型枚举、`ST_CONN_RESET_RECVBUF` 等 | `#include "src/st_public.h"` |
+| HTTP 解析 / 序列化工具 | `#include "stlib/st_http_util.h"` |
+| WebSocket 帧编解码（RFC 6455） | `#include "stlib/st_ws_frame.h"` |
+| SHA1 摘要 | `#include "stlib/st_sha1.h"` |
+| 定时器（最小堆） | `#include "stlib/st_heap_timer.h"` |
+| 无锁环形队列 / 通用队列 | `#include "stlib/st_ring_queue.h"` |
 
 说明：`app/st_c.*` / `app/st_sys.*` 已编进库，但 **hook 头 `app/st_sys.h` 非稳定对外 API**；业务优先走 `st_c` / `st_frame` / `src/st_*.h`。`stlib/` 多为被上述头间接包含的基础设施。
 
@@ -370,7 +403,7 @@ make -C tests server
               └── sleep 最小堆 ──────── StHeapTimer
 ```
 
-`src/st_sys.cc` 内 8 个 `st_*` 共用内部 `WaitFdReady`（plan/07 C1）。fd 事件表容量取 `min(rlim_cur, 65535)`（D4）。keepalive 连接 **当前不在 hash 中真复用**（D1，见 `FreePtr` 注释）。
+`src/st_sys.cc` 内 8 个 `st_*` 共用内部 `WaitFdReady`（archive-plan-src-refactor C1）。fd 事件表容量取 `min(rlim_cur, 65535)`（D4）。keepalive 连接 **当前不在 hash 中真复用**（D1，见 `FreePtr` 注释）。
 
 ## `st_*` 返回值
 
@@ -402,6 +435,27 @@ make -C tests server
 
 聊天室样例：[`app/st_chat/README.md`](app/st_chat/README.md)。
 
+## 复刻样例（muduo / uWebSockets / skynet）
+
+三个复刻样例验证 sthread 在第三方典型场景下的调度与网络能力，定位是「核心功能跑通、暴露并修复 sthread bug」，不追求三方库的完整功能：
+
+```bash
+make -C app/st_muduo          # st_muduo_probe / st_muduo_echo / st_muduo_daytime / st_muduo_timer
+make -C app/st_uws            # st_uws_server
+make -C app/st_skynet         # st_skynet
+
+./app/st_muduo/st_muduo_echo 3007      # muduo 风格 echo server
+./app/st_uws/st_uws_server 3010        # HTTP + WebSocket（curl 即可测 HTTP 路径）
+./app/st_skynet/st_skynet              # actor ping-pong / 网关 echo / bench
+```
+
+要点：
+
+- **st_muduo**：`EventLoop::Loop()` 直接驱动 `StSysSchedule::StartUp`（每 OS 线程独立调度实例），不嵌套 `Frame::Loop`。`TcpServer` / `Acceptor` / `Connector` / `TcpConnection` 全部同步写法
+- **st_uws**：HTTP 路由 per-path 回调；ws 握手用 `stlib/st_sha1.h` 算 `Sec-WebSocket-Accept`；帧编解码用 `stlib/st_ws_frame.h`（RFC 6455 测试向量校验）。压测时注意测试客户端吞 101+welcome 合并帧的问题（脚本已修）
+- **st_skynet**：消息队列 + 多 worker，`DispatchAll` 的所有权模型是回调负责释放消息，调度器不 delete。跨线程投递走 `st_notify` / `st_wait`
+- kqueue / epoll 双后端均已加入 **fd 代际校验**（`StFileEvent.seq`），防御 fd 复用导致的旧事件误杀新连接
+
 ## syscall hook
 
 业务文件可以按阻塞 POSIX 来写（`socket` / `connect` / `read` / `write` / `close` / `setsockopt`）。协程目标在编译时 `-include app/st_hookdemo/st_posix_alias.h`，把这些名字换成 `sys_*`。不在 `libmthread.so` 里定义全局 `read`，也不做 `LD_PRELOAD`。同一份 `blocking_client.c` 不加 `-include`、不链库，就是普通阻塞客户端。
@@ -427,7 +481,7 @@ MEM_PAGE_SIZE * 2 + (STACK / MEM_PAGE_SIZE + 1) * MEM_PAGE_SIZE
 | 指标 | 状态 |
 | --- | --- |
 | 单协程栈占用 | 上式（静态可算） |
-| 高并发创建上限 | 受内存与 `RLIMIT_NOFILE` 限制；事件表容量为 `min(rlim_cur, 65535)`，`setrlimit` 失败仅告警（plan/07 D4） |
+| 高并发创建上限 | 受内存与 `RLIMIT_NOFILE` 限制；事件表容量为 `min(rlim_cur, 65535)`，`setrlimit` 失败仅告警（archive-plan-src-refactor D4） |
 | arm64 协程切换 | 已通（`libthread_makecontext` + asm） |
 | arm64 app 冒烟 | wrk / memcache 通过；DNS 请走本地 `st_dnsserver`，见 `make bench-dns` |
 | HTTP / DNS QPS | 短连接曲线见下方「性能曲线」（本轮提交 `a67127f`）。[`reports/baseline-curve.md`](reports/baseline-curve.md) 仍是改前冻结曲线（`e62c158`）。冒烟点仍是 `reports/baseline-http.md` / `baseline-dns.md`。短连接不可当 keepalive 结论 |
@@ -463,15 +517,15 @@ make bench-curve
 # 已知限制
 
 - **协程对象回收**：`StThread` 池回收仍有 `TODO`，长时间大量创建需关注内存。
-- **keepalive 真复用**：`FreePtr` 仍 `HashRemove` 再入池；仅保证 fd/`Keeplive` 语义诚实（plan/07 D1），完整池复用另立项。
+- **keepalive 真复用**：`FreePtr` 仍 `HashRemove` 再入池；仅保证 fd/`Keeplive` 语义诚实（archive-plan-src-refactor D1），完整池复用另立项。
 - **`app/st_c.h`**：在 `extern "C"` 块里使用了 C++ 引用，**不能**被纯 C 编译器直接 include。
 - **单进程内协程不可跨 OS 线程**（由 `Instance<T>()` 线程局部语义决定）。
 - **`Frame::Loop(true)`**：进入 daemon 后默认不返回。`st_dns` 压测已改为 `st_sleep` 等待 worker 后退出，不再依赖 Loop。
 - **同 fd 多 action**：memcache 示例可能打出 `item conflict` 告警，属示例用法问题，不是 ucontext 回归。
-- `app/st_c.*` / `app/st_sys.*` 语义上是库代码，物理路径仍在 `app/`（未搬迁）；`StServer` 已不再 include `app/st_c.h`（plan/07 C4）。
+- `app/st_c.*` / `app/st_sys.*` 语义上是库代码，物理路径仍在 `app/`（未搬迁）；`StServer` 已不再 include `app/st_c.h`（archive-plan-src-refactor C4）。
 - **LICENSE**：根目录尚未发布；vendored 许可见 [`COPYRIGHT`](COPYRIGHT)。
 
-更多执行记录见 [`plan/04-regression-checklist.md`](plan/04-regression-checklist.md)。贡献约定见 [`AGENTS.md`](AGENTS.md)。
+更多执行记录见 [`openspec/changes/archive/2026-11-30-archive-plan-apps-tests-compat/`](openspec/changes/archive/2026-11-30-archive-plan-apps-tests-compat/)。贡献约定见 [`AGENTS.md`](AGENTS.md)。
 
 # 代码风格
 
@@ -488,7 +542,7 @@ make format-check
 
 # 贡献
 
-请先读 [`AGENTS.md`](AGENTS.md)。改进计划在 [`plan/`](plan/)。
+请先读 [`AGENTS.md`](AGENTS.md)。历史变更与在制计划见 [`openspec/changes/`](openspec/changes/)。
 
 # 许可证
 

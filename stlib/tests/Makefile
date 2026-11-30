@@ -11,7 +11,9 @@ INCLUDE = $(ST_INC)
 FLAGS   = $(ST_CXXFLAGS) $(ST_LDFLAGS) $(ST_LDLIBS)
 
 TEST_BINS = st_buffer_test st_hash_list_test st_heap_test st_heap_timer_test \
-	st_netaddr_test st_buffer_pool_test st_demo_usage_test
+	st_netaddr_test st_buffer_pool_test st_demo_usage_test \
+	st_sha1_test st_base64_test st_ws_frame_test st_http_util_test \
+	st_ring_queue_test
 
 .PHONY: all run clean \
 	stlib_buffer stlib_hash_list stlib_heap stlib_heap_timer

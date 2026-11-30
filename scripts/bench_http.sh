@@ -127,7 +127,7 @@ run_one() {
   echo ""
   echo "## Notes"
   echo ""
-  echo "- Main path is **HTTP short connections** (plan/08 D4=a); no keepalive reuse."
+  echo "- Main path is **HTTP short connections** (archive-plan-apps-bench-dnsserver D4=a); no keepalive reuse."
   echo "- \`st_wrk -n\` is worker **processes**; \`-c\` is total connections (\`>= -n\`)."
   echo "- \`-d\` is a duration **label**; each worker currently issues one batch then exits."
   echo ""

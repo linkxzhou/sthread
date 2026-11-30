@@ -526,6 +526,13 @@ void StEventSchedule::Dispatch(int fdnum) {
     // 收到的事件
     revents = m_iostate_->m_fired_[i].mask;
     item = m_event_[osfd];
+    /* fd 代际校验：事件的注册代际与当前不一致 => 旧 socket 的迟到事件
+     * （fd 已 close 并被新连接复用）。直接丢弃，防止误杀新连接的 item。 */
+    if (m_iostate_->m_fired_[i].seq != m_iostate_->GetFdSeq(osfd)) {
+      LOG_TRACE("stale event dropped, fd: %d, ev_seq: %u, cur_seq: %u", osfd,
+                m_iostate_->m_fired_[i].seq, m_iostate_->GetFdSeq(osfd));
+      continue;
+    }
     if (NULL == item) {
       LOG_TRACE("item is NULL, fd: %d", osfd);
       DeleteFd(osfd, (revents & (ST_READABLE | ST_WRITEABLE | ST_EVERR)));

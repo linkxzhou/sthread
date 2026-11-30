@@ -587,7 +587,7 @@ def write_report(path, meta, rows, embed_qps, embed_latency):
     )
     lines.append(
         "- The server process is restarted before every HTTP repeat so points stay independent. "
-        "Worker coroutines reuse their stacks (plan/12); a repeat no longer maps one stack per request."
+        "Worker coroutines reuse their stacks (archive-plan-performance-optimization); a repeat no longer maps one stack per request."
     )
     lines.append(
         "- Latency comes from `st_httpclient`'s millisecond clock (`p50_ms` / `p99_ms`). "

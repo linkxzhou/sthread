@@ -40,7 +40,7 @@ TEST(StStatus, accept_create) {
   LOG_TRACE("fd: %d", fd);
   ASSERT_TRUE(fd >= 0);
   ASSERT_TRUE(server->Listen());
-  /* Loop() blocks forever; plan/04 only verifies listen path here.
+  /* Loop() blocks forever; fix-main-bugfix-cleanup 前身（plan/04）只验 listen 路径。
    * Full accept smoke is a known follow-up (needs working context switch). */
   delete server;
 }

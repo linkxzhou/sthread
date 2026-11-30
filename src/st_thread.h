@@ -192,6 +192,11 @@ public:
       return;
     }
     m_event_[osfd] = NULL;
+    /* 推进 fd 代际：此后该 fd 上任何「旧注册」的迟到事件都视为过期，
+     * 防止 fd 复用后被旧 socket 的 EOF/读写事件误杀（R1 修复）。 */
+    if (m_iostate_ != NULL) {
+      m_iostate_->BumpFdSeq(osfd);
+    }
   }
 
 protected:

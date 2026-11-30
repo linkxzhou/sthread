@@ -33,7 +33,7 @@ SUMMARY success=10 fail=0 qps=1000.00 elapsed_ms=10 pending=0
 
 ## How to read this
 
-- Default listen port is **5353** (plan/08 D5=a).
+- Default listen port is **5353** (archive-plan-apps-bench-dnsserver D5=a).
 - Non-A queries: empty ANSWER + NOERROR (D2=b); this matrix only queries TYPE_A.
 - **Deviation from plan §3.2 example `-n 1000 -c 100`:** same-process **sequential** UDP (one coroutine, many queries) currently fails after the first lookup. The freeze matrix uses **`-n == -c`** (one query per coroutine). Separate processes are fine (`-c 1 -n 1` repeated).
 - QPS here is a 10-query burst, not a multi-second sustained load.

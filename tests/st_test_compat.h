@@ -1,5 +1,5 @@
 /*
- * plan/04: map historical test names onto current St* APIs.
+ * 原 plan/04（现 openspec 归档）：历史测试名映射到现行 St* API。
  */
 #ifndef _ST_TEST_COMPAT_H_
 #define _ST_TEST_COMPAT_H_

@@ -9,7 +9,7 @@ CLANG_FORMAT ?= clang-format
 # 参与格式检查的范围：本仓库自己写的代码。
 # 排除 stlib/ucontext/（Russ Cox libtask，见 COPYRIGHT）、stlib/tests/ucontext/、
 # app/st_wrk/http_parser.*（nodejs http-parser）等 vendor 代码，
-# 以及 app/、tests/ 下尚未整理的历史代码（属 plan/04、plan/05 范围）。
+# 以及 app/、tests/ 下尚未整理的历史代码（属原 plan/04、05 范围，现 openspec 归档）。
 FORMAT_SRC = $(wildcard stlib/*.h stlib/*.cc src/*.h src/*.cc stlib/tests/*.cc) \
 	app/st_httpclient/main.cpp app/st_httpclient/http_client.h \
 	app/st_httpclient/http_client.cc tests/st_http_client_unittest.cpp \
@@ -26,14 +26,20 @@ FORMAT_SRC = $(wildcard stlib/*.h stlib/*.cc src/*.h src/*.cc stlib/tests/*.cc) 
 	app/st_redisclient/main.cpp app/st_redisclient/resp.h \
 	app/st_redisclient/resp.cc \
 	app/st_httpproxy/main.cpp \
-	app/st_chat/server.cpp app/st_chat/client.cpp
+	app/st_chat/server.cpp app/st_chat/client.cpp \
+	app/st_muduo/probe.cc app/st_muduo/muduo.h \
+	app/st_muduo/muduo_net.h app/st_muduo/echo_server.cc \
+	app/st_muduo/daytime_client.cc app/st_muduo/timer_test.cc \
+	app/st_uws/st_uws.h app/st_uws/st_uws_impl.h \
+	app/st_uws/server.cc \
+	app/st_skynet/st_skynet.h app/st_skynet/main.cc
 
 .PHONY: all help stlib lib apps tests stlib-tests test format format-check clean \
 	bench-http bench-dns bench bench-curve smoke-httpclient android \
 	smoke-echo smoke-portscan smoke-hook smoke-redis smoke-proxy smoke-chat
 
-# 默认目标保持 stlib；lib / apps / tests 已由 plan/01～08 打通，
-# 框架回归与后续改进见 plan/09-main-bugfix-cleanup.md。
+# 默认目标保持 stlib；lib / apps / tests 已由原 plan/01～08（openspec 归档）打通，
+# 框架回归与后续改进见 openspec/changes/fix-main-bugfix-cleanup/。
 all: stlib
 	@echo ""
 	@echo "已构建 stlib（stlib/libst.a、stlib/libst.so）。"
@@ -93,6 +99,9 @@ apps: lib
 	@$(MAKE) -C app/st_redisclient
 	@$(MAKE) -C app/st_httpproxy
 	@$(MAKE) -C app/st_chat
+	@$(MAKE) -C app/st_muduo
+	@$(MAKE) -C app/st_uws
+	@$(MAKE) -C app/st_skynet
 
 BENCH_PROFILE ?= smoke
 

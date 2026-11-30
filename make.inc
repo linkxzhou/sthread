@@ -74,7 +74,7 @@ ST_ARCH := $(firstword $(subst -, ,$(ST_TARGET)))
 endif
 
 # Android：pthread 在 bionic libc 里，不要 -lpthread。
-# -static-libstdc++ 在 NDK clang 上静态链接 libc++（plan/10 D6）。
+# -static-libstdc++ 在 NDK clang 上静态链接 libc++（archive-plan-cross-platform-android D6）。
 ifeq ($(ST_OS),android)
 ST_LDLIBS := -ldl
 ST_LDFLAGS += -static-libstdc++

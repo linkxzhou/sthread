@@ -40,6 +40,6 @@ BENCH_PROFILE=medium make bench-http
 
 ## 说明
 
-- 短连接（`eTCP_CONN`），响应带 `Connection: close`（plan/08 D4=a，无 keepalive 矩阵）
+- 短连接（`eTCP_CONN`），响应带 `Connection: close`（archive-plan-apps-bench-dnsserver D4=a，无 keepalive 矩阵）
 - 请求解析只认 `\r\n\r\n` 结束的 header，不做完整 HTTP 语义解析
 - 无第三方依赖；不使用 `st_wrk` 里的 `http_parser`

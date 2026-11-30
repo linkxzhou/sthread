@@ -2,7 +2,7 @@
 
 面向 AI 助手与新贡献者的 sthread 仓库约定。**改代码前请先读完本文。**
 
-详细计划见 [`plan/`](plan/README.md)。对外说明见 [`readme.md`](readme.md)。
+详细计划与历史变更见 [`openspec/changes/archive/`](openspec/changes/archive/)，现状基线见 [`openspec/specs/`](openspec/specs/)。对外说明见 [`readme.md`](readme.md)。
 
 ---
 
@@ -14,7 +14,7 @@ sthread 是一个**基于协程的高性能网络库**，C++98，提供非阻塞
 
 ---
 
-## 仓库当前状态（plan/01～12）
+## 仓库当前状态（原 plan/01～12，见 openspec 归档）
 
 | 范围 | 状态 |
 | --- | --- |
@@ -23,14 +23,14 @@ sthread 是一个**基于协程的高性能网络库**，C++98，提供非阻塞
 | `make apps` | 绿：dns / memcache / wrk / httpserver / dnsserver / httpclient / echo / portscan / hookdemo / redis / httpproxy / chat |
 | Android | NDK 交叉编译 arm64-v8a / x86_64（API 21，`make android`，只编译）。无 armv7 / x86，不跑模拟器 |
 | `make bench-http` / `make bench-dns` | 绿：脚本起停 server（PID），写 `reports/`；冻结基线见 `reports/baseline-*.md` |
-| `make -C tests run` | macOS arm64 回归见 [`plan/09-main-bugfix-cleanup.md`](plan/09-main-bugfix-cleanup.md)；Linux 待验证 |
+| `make -C tests run` | macOS arm64 回归见 [`openspec/changes/fix-main-bugfix-cleanup/`](openspec/changes/fix-main-bugfix-cleanup/)；Linux 待验证 |
 | Apple Silicon arm64 | **真实 ucontext/asm**（`NEEDARM64CONTEXT`） |
 | keepalive（L4） | **已修**：`eTCP_KEEPLIVE_CONN=0x11`，`Keeplive()`=`IS_KEEPLIVE` |
 | 本仓库 `LICENSE` | **未发布**（仅有 vendored 的 [`COPYRIGHT`](COPYRIGHT)） |
-| 六个新样例（echo / 端口扫描 / 反代 / Redis / 聊天室 / hook） | **已落地**见 [`plan/11-apps-more-scenarios.md`](plan/11-apps-more-scenarios.md)。冒烟是 `make smoke-*`，只在本地跑，不进 CI |
-| 短连接性能（`make bench-curve`） | **本轮已落地**：epoll 掩码替换、去掉多余 DEL、协程栈复用、`STACK=131072`。QPS 仍在噪声里。其余延期。见 [`plan/12`](plan/12-performance-optimization.md) §12 与 [`reports/perf-p1-p3-20261008.md`](reports/perf-p1-p3-20261008.md)。QPS 不进 CI |
+| 六个新样例（echo / 端口扫描 / 反代 / Redis / 聊天室 / hook） | **已落地**见 [`openspec/changes/archive/2026-11-30-archive-plan-apps-more-scenarios/`](openspec/changes/archive/2026-11-30-archive-plan-apps-more-scenarios/)。冒烟是 `make smoke-*`，只在本地跑，不进 CI |
+| 短连接性能（`make bench-curve`） | **本轮已落地**：epoll 掩码替换、去掉多余 DEL、协程栈复用、`STACK=131072`。QPS 仍在噪声里。其余延期。见 [`archive-plan-performance-optimization`](openspec/changes/archive/2026-11-30-archive-plan-performance-optimization/) 与 [`reports/perf-p1-p3-20261008.md`](reports/perf-p1-p3-20261008.md)。QPS 不进 CI |
 
-回归记录：[`plan/04-regression-checklist.md`](plan/04-regression-checklist.md)。
+回归记录：[`openspec/changes/archive/2026-11-30-archive-plan-apps-tests-compat/`](openspec/changes/archive/2026-11-30-archive-plan-apps-tests-compat/)（原 plan/04 兼容回归清单在其 design.md）。
 
 ---
 
@@ -57,7 +57,7 @@ ucontext + `stlib/ucontext/asm.S`（386 / amd64 / mips / power；**含 arm64**�
 
 新平台接入：在 `st_platform.h` 加 `ST_OS_*`；上下文走系统 ucontext 或 `stlib/ucontext/` 的 asm（不要引入 boost.context）；事件后端只在 `src/st_poll.h` 按 `ST_POLL_*` 选择；`make.inc` 用 `$(CC) -dumpmachine` 推导 `ST_OS` / `ST_ARCH`。Android 只支持 arm64-v8a 与 x86_64（`make android ABI= API=`）。
 
-勿擅动：`InitContext` 的 `ty`/`tx` 拆分、`ss_sp`/`ss_size` 余量、`MEM_PAGE_SIZE`（2048）。默认 `STACK` 为 **131072**（128KB，plan/12）。
+勿擅动：`InitContext` 的 `ty`/`tx` 拆分、`ss_sp`/`ss_size` 余量、`MEM_PAGE_SIZE`（2048）。默认 `STACK` 为 **131072**（128KB，archive-plan-performance-optimization）。
 
 ### 3. epoll + kqueue
 
@@ -119,7 +119,7 @@ C++：`StClientConnection`、`StServer`。示例里的 `Frame` 在 `app/st_frame
 | `reports/` | 压测报告；提交冻结 `baseline-*.md` |
 | `tests/` | 框架 unittest + scripts |
 | `thirdparty/` | 仅说明文档；无运行时依赖 |
-| `plan/` | 分阶段计划（含 `08-apps-bench-dnsserver.md`） |
+| `openspec/` | OpenSpec 治理：`specs/` 现状基线；`changes/` 在制变更；`changes/archive/` 历史变更（原 `plan/01～12`） |
 | `make.inc` | 公共编译开关 |
 | `COPYRIGHT` | vendored 第三方许可（非本仓库 LICENSE） |
 
@@ -151,6 +151,17 @@ make -C stlib/tests run    # stlib 单测
 
 ---
 
+## 计划与变更（OpenSpec）
+
+新功能、重构或行为变化一律走 OpenSpec（`proposal → specs → design → tasks`），不新建 `plan/` 目录。`openspec/specs/<capability>/spec.md` 是现状基线，先查再动手。
+
+1. `openspec --version`；未安装用 `curl -fsSL https://openspec.dev/cli/install.sh | sh`。未初始化则 `openspec init`（已初始化过其他工具用 `openspec update`）。
+2. `openspec new change <change-id> --description "…"`，`<change-id>` 用动词开头的 kebab-case。
+3. 按 `openspec instructions --change <id> <artifact>` 依次产出 `proposal.md`、`specs/**`、`design.md`、`tasks.md`；纯重构 / 工具 / 文档类在 `.openspec.yaml` 设 `skip_specs: true`，不编造需求。
+4. `openspec validate <change-id> --strict` 通过后按 `tasks.md` 实施，完成后 `openspec archive <change-id>`，delta 合入 `specs/`。
+
+---
+
 ## 贡献注意
 
 1. API 兼容：对外符号与枚举数值勿 silently 改
@@ -164,14 +175,14 @@ make -C stlib/tests run    # stlib 单测
 
 | 项 | 归类 |
 | --- | --- |
-| L4 / Keeplive 枚举与 `Keeplive()` | **已修**（plan/05–06；见 keepalive 单测） |
-| plan/07 P-A/P-B/P-C（死代码、泄漏、`st_*` 骨架、头依赖） | **已修**（见 `plan/07-src-refactor-optimize.md` §9） |
+| L4 / Keeplive 枚举与 `Keeplive()` | **已修**（archive-plan-docs-agents-readme / stlib-refactor；见 keepalive 单测） |
+| 原 plan/07 P-A/P-B/P-C（死代码、泄漏、`st_*` 骨架、头依赖） | **已修**（见 `archive-plan-src-refactor` design.md） |
 | keepalive **真连接池复用** | **未做**（D1：仅诚实注释；`FreePtr` 仍 HashRemove） |
 | `StThread` 池回收 TODO | 待办 |
 | `app/st_c.h` 非纯 C 可用 | 已知限制 |
 | `app/st_c|st_sys` 未搬入 `src/` | 遗留目录语义（C4 已去掉 server→`st_c.h`） |
 | 根 `LICENSE` 未定 | 待维护者 |
-| 高并发 / wrk QPS | 冻结基线见 `reports/baseline-*.md`（plan/08，Linux smoke）；短连接、单 OS 线程；`-d` 为时长标签 |
+| 高并发 / wrk QPS | 冻结基线见 `reports/baseline-*.md`（archive-plan-apps-bench-dnsserver，Linux smoke）；短连接、单 OS 线程；`-d` 为时长标签 |
 | 同进程连续 UDP | macOS arm64 的 4 次 loopback 已通过；历史 Linux 故障仍待复现，DNS 压测继续用 `-n == -c` |
 | Linux `st_context_unittest` | 64 KiB `makecontext` 栈 SIGABRT（未改 `STACK`） |
 | Android | **已交叉编译** arm64-v8a / x86_64（NDK，API 21，`build-android.yml` 只编译）。无 armeabi-v7a / x86，不跑模拟器 |
@@ -187,4 +198,4 @@ make -C stlib/tests run    # stlib 单测
 
 不要直接 include `app/st_sys.h`（hook 实现细节），除非自己做 syscall 表扩展。不要 include `stlib/st_test.h`（仅测试）。
 
-完整清单与验收见各 `plan/0x-*.md`、`plan/07-src-refactor-optimize.md`。
+完整清单与验收见 `openspec/changes/archive/` 各归档变更（原 `plan/0x-*.md`）。

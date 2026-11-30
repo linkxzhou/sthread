@@ -1,6 +1,6 @@
 # 性能剖析记录（2026-10-08）
 
-> 给 [`plan/12-performance-optimization.md`](../plan/12-performance-optimization.md) 的证据。数字来自这次云主机上的实测，**不要手改**。`perf.data`、`strace` 原文和 `reports/curve-*` 不入库。
+> 给 [`archive-plan-performance-optimization`](../openspec/changes/archive/2026-11-30-archive-plan-performance-optimization/) 的证据。数字来自这次云主机上的实测，**不要手改**。`perf.data`、`strace` 原文和 `reports/curve-*` 不入库。
 
 ## 环境
 

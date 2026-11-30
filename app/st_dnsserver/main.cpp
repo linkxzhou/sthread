@@ -3,7 +3,7 @@
  *
  * 最小权威 DNS 样例：StServer 绑 UDP，本进程循环 recvfrom/应答。
  * 默认 0.0.0.0:5353；A 记录仅 *.bench.local / *.bench.sthread.local → 127.0.0.1
- * 非 A：空 ANSWER + NOERROR（plan/08 D2=b）。
+ * 非 A：空 ANSWER + NOERROR（archive-plan-apps-bench-dnsserver D2=b）。
  *
  * Build:  make -C app/st_dnsserver
  * Run:    ./main [bind_ip] [port]

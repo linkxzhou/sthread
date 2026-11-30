@@ -8,7 +8,7 @@
 
 - 解析标准 DNS query（HEADER + QNAME + QTYPE / QCLASS）
 - `*.bench.local` / `*.bench.sthread.local` 的 **TYPE_A / IN** → 固定 `127.0.0.1`，TTL 60
-- **非 A**（以及区外 A）：空 ANSWER + NOERROR（plan/08 D2=b）
+- **非 A**（以及区外 A）：空 ANSWER + NOERROR（archive-plan-apps-bench-dnsserver D2=b）
 - 格式坏包：丢弃
 
 不是完整权威实现（无 RFC 全覆盖、无压缩指针跟随、无 TCP）。

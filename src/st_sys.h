@@ -127,7 +127,7 @@ public:
 extern "C" {
 #endif
 
-/* 实现：src/st_sys.cc 内 WaitFdReady 统一挂起骨架（plan/07 C1）。
+/* 实现：src/st_sys.cc 内 WaitFdReady 统一挂起骨架（archive-plan-src-refactor C1）。
  * st_* 返回值约定（超时与 Schedule 失败分开，不再共用 -3）：
  *  >0 : 成功字节数或 connfd；connect 成功多为 0
  *   0 : 对端关闭或 n==0 历史语义（UDP recvfrom 见 D3）

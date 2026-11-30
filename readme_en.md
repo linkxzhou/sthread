@@ -31,6 +31,34 @@ The final deliverable is a library: `libmthread.a` / `libmthread.so`. Consumers 
 
 Example applications: `app/st_dns`, `app/st_memcacheclient`, `app/st_wrk`, `app/st_httpserver`, `app/st_dnsserver`, `app/st_httpclient`, `app/st_echo`, `app/st_portscan`, `app/st_httpproxy`, `app/st_redisclient`, `app/st_chat`, `app/st_hookdemo`.
 
+## app directory overview
+
+| Directory | Artifacts | Description | Main dependencies |
+| --- | --- | --- | --- |
+| `st_echo` | `st_echoserver` / `st_echoclient` | TCP echo server and load-test client (`-c N -n M` prints a SUMMARY) | `st_c` API |
+| `st_chat` | `st_chatserver` / `st_chatclient` | Chat room: same-thread coroutine broadcast via `st_notify` / `st_wait` | `st_c` + `st_notify` |
+| `st_dns` | `main` | DNS client: queries via `udp_sendrecv` and exits (for testing, use the local `st_dnsserver`) | `st_c` |
+| `st_dnsserver` | `main` | UDP authoritative DNS server (default `127.0.0.1:5353`; the target of `bench-dns`) | `StServer` |
+| `st_httpserver` | `main` | HTTP server (default `:8765`; the target of `bench-http`) | `StServer` |
+| `st_httpclient` | `st_httpclient` | HTTP client: one short-connection round trip, reads until the protocol message ends | `StClientConnection` |
+| `st_httpproxy` | `st_httpproxy` | HTTP reverse proxy: `StServer` in front, `st_http_exchange` forwarding behind | `StServer` |
+| `st_memcacheclient` | `main` | Memcache text-protocol client (requires a local memcached) | `StExecClientConnection` |
+| `st_redisclient` | `st_redisclient` | RESP-subset client with built-in `p50/p99` stats (requires a local redis-server) | `StExecClientConnection` |
+| `st_wrk` | `wrk` | HTTP load-testing tool (coroutine-concurrent wrk; supports `--json`) | `StClientConnection` |
+| `st_portscan` | `st_portscan` | TCP port scanner: classifies ETIME vs ECONNREFUSED | `st_c` |
+| `st_hookdemo` | `st_hookdemo` / `blocking_client` | syscall-hook demo: blocking-POSIX code via `-include` aliasing | hook (`st_sys`) |
+| `st_muduo` | `st_muduo_probe` / `st_muduo_echo` / `st_muduo_daytime` / `st_muduo_timer` | muduo Reactor core replica: one independent scheduler instance per OS thread (see [`app/st_muduo/README.md`](app/st_muduo/README.md)) | `StServer` + multi-thread scheduling |
+| `st_uws` | `st_uws_server` | uWebSockets core replica: HTTP routing + WebSocket (see [`app/st_uws/README.md`](app/st_uws/README.md)) | `st_http_util` / `st_sha1` / `st_ws_frame` |
+| `st_skynet` | `st_skynet` | skynet actor-model replica: message queues + multiple workers (see [`app/st_skynet/README.md`](app/st_skynet/README.md)) | multi-thread scheduling + `StHeapTimer` |
+
+Replica samples (validating sthread scheduling and networking in third-party-typical scenarios; full feature parity is not a goal):
+
+- `app/st_muduo` — replicates the Reactor core of [muduo](https://github.com/chenshuo/muduo): `EventLoop` / `TcpServer` / `Acceptor` / `Connector` / `TcpConnection`, with one independent scheduler instance per OS thread replacing muduo's one-loop-per-thread. Ships four programs: probe (multi-scheduler probe), echo server, daytime client, and a timer unit test
+- `app/st_uws` — replicates the HTTP + WebSocket server core of [uWebSockets](https://github.com/uNetworking/uWebSockets): per-path callback routing, SHA1 + `Sec-WebSocket-Accept` handshake, RFC 6455 frame codec (`stlib/st_ws_frame.h`). echo / broadcast / 200-connection load tests pass (~62,000 msg/s)
+- `app/st_skynet` — replicates the actor-model core of [skynet](https://github.com/cloudwu/skynet): one message queue per actor, multi-worker dispatch, cross-thread message passing. 100-round cross-thread ping-pong passes; local message throughput is about 7.14M msg/s
+
+Together these samples validated: independent scheduler instances per OS thread, fd-generation checks that defend against fd-reuse races (both kqueue and epoll backends), and a consumer-owns-message dispatch model. The third-party repos are references only — nothing is linked or copied; see each directory under `app/`.
+
 # Requirements
 
 | Item | Details |
@@ -62,14 +90,14 @@ On every push / PR, [GitHub Actions](https://github.com/linkxzhou/sthread/action
 - Implementation: `stlib/ucontext/ucontext-arm64.h` + `asm.S` (`NEEDARM64CONTEXT`)
 - Symbols: `makecontext` / `swapcontext` are renamed to `libthread_*` to **avoid** the same-named functions in Apple `libsystem` (their layout is incompatible and causes SIGSEGV)
 - Stack: `makecontext` keeps SP 16-byte aligned; `InitContext` uses `ss_sp + 16`
-- For smoke-test and unit-test records, see [`plan/04-regression-checklist.md`](plan/04-regression-checklist.md)
+- For smoke-test and unit-test records, see [`openspec/changes/archive/2026-11-30-archive-plan-apps-tests-compat/`](openspec/changes/archive/2026-11-30-archive-plan-apps-tests-compat/)
 
-# Verification Status (since plan/08: closed-loop HTTP/DNS benchmarking)
+# Verification Status (since archive-plan-apps-bench-dnsserver: closed-loop HTTP/DNS benchmarking)
 
 | Item | Status |
 | --- | --- |
 | `make lib` / `make -C tests run` / `make -C stlib/tests run` | Three-part gate |
-| `make apps` | dns / memcache / wrk / httpserver / dnsserver / httpclient / echo / portscan / hookdemo / redis / httpproxy / chat |
+| `make apps` | dns / memcache / wrk / httpserver / dnsserver / httpclient / echo / portscan / hookdemo / redis / httpproxy / chat / muduo / uws / skynet |
 | `make bench-http` | Starts `st_httpserver`, runs an `st_wrk` matrix, writes reports to `reports/http-*.md` |
 | `make bench-dns` | Starts `st_dnsserver` on `:5353`, runs an `st_dns` coroutine load test, then **exits** |
 | Frozen baselines | [`reports/baseline-http.md`](reports/baseline-http.md) / [`reports/baseline-dns.md`](reports/baseline-dns.md) (tagged with OS/arch/commit) |
@@ -90,7 +118,7 @@ From the repository root:
 
 ```bash
 make lib                 # builds libmthread.a and libmthread.so (in the repo root)
-make apps                # dns / memcache / wrk / httpserver / dnsserver / httpclient / echo / portscan / hook / redis / proxy / chat
+make apps                # dns / memcache / wrk / httpserver / dnsserver / httpclient / echo / portscan / hook / redis / proxy / chat / muduo / uws / skynet
 make tests               # builds the unittests under tests/
 make -C tests run        # runs the core unit tests (including keepalive)
 make bench-http          # closed-loop HTTP benchmark (default BENCH_PROFILE=smoke)
@@ -221,6 +249,11 @@ After linking `libmthread.a` / `.so`, include headers according to your use case
 | `st_read` / `st_write` / `st_accept` / … with timeouts | `#include "src/st_sys.h"` |
 | Same-thread coroutine notify `st_notify` / `st_wait` | `#include "src/st_sys.h"` |
 | Connection type enum, `ST_CONN_RESET_RECVBUF`, etc. | `#include "src/st_public.h"` |
+| HTTP parse / serialize helpers | `#include "stlib/st_http_util.h"` |
+| WebSocket frame codec (RFC 6455) | `#include "stlib/st_ws_frame.h"` |
+| SHA1 digest | `#include "stlib/st_sha1.h"` |
+| Timer (min-heap) | `#include "stlib/st_heap_timer.h"` |
+| Lock-free ring queue / general queue | `#include "stlib/st_ring_queue.h"` |
 
 Note: `app/st_c.*` / `app/st_sys.*` are compiled into the library, but **the hook header `app/st_sys.h` is not a stable public API**; business code should prefer `st_c` / `st_frame` / `src/st_*.h`. Most of `stlib/` is infrastructure that is included indirectly through the headers above.
 
@@ -370,7 +403,7 @@ make -C tests server
               └── sleep min-heap ────── StHeapTimer
 ```
 
-In `src/st_sys.cc`, the 8 `st_*` functions share the internal `WaitFdReady` (plan/07 C1). The fd event table capacity is `min(rlim_cur, 65535)` (D4). Keepalive connections are **currently not truly reused from the hash** (D1; see the comment in `FreePtr`).
+In `src/st_sys.cc`, the 8 `st_*` functions share the internal `WaitFdReady` (archive-plan-src-refactor C1). The fd event table capacity is `min(rlim_cur, 65535)` (D4). Keepalive connections are **currently not truly reused from the hash** (D1; see the comment in `FreePtr`).
 
 ## `st_*` return codes
 
@@ -402,6 +435,27 @@ When the result includes `ST_WAIT_FD`, take the bytes with one nonblocking `recv
 
 Chat sample: [`app/st_chat/README.md`](app/st_chat/README.md).
 
+## Replica samples (muduo / uWebSockets / skynet)
+
+Three replica samples validate sthread's scheduling and networking in scenarios typical of well-known third-party libraries. Their goal is "core functionality working, exposing and fixing sthread bugs" — not full feature parity:
+
+```bash
+make -C app/st_muduo          # st_muduo_probe / st_muduo_echo / st_muduo_daytime / st_muduo_timer
+make -C app/st_uws            # st_uws_server
+make -C app/st_skynet         # st_skynet
+
+./app/st_muduo/st_muduo_echo 3007      # muduo-style echo server
+./app/st_uws/st_uws_server 3010        # HTTP + WebSocket (HTTP routes testable with curl)
+./app/st_skynet/st_skynet              # actor ping-pong / gateway echo / bench
+```
+
+Key points:
+
+- **st_muduo**: `EventLoop::Loop()` drives `StSysSchedule::StartUp` directly (one independent scheduler instance per OS thread) instead of nesting `Frame::Loop`. `TcpServer` / `Acceptor` / `Connector` / `TcpConnection` are all synchronous-style
+- **st_uws**: per-path callbacks for HTTP routing; the ws handshake computes `Sec-WebSocket-Accept` with `stlib/st_sha1.h`; frames are encoded/decoded by `stlib/st_ws_frame.h` (RFC 6455 test vectors). When load-testing, beware test clients swallowing a coalesced 101+welcome segment (the scripts have been fixed)
+- **st_skynet**: message queue + multiple workers; the `DispatchAll` ownership model is "the callback frees the message" — the dispatcher never deletes. Cross-thread delivery uses `st_notify` / `st_wait`
+- Both the kqueue and epoll backends now carry an **fd-generation check** (`StFileEvent.seq`) that defends against a stale event for a closed fd being misattributed to a new connection reusing that fd number
+
 ## Syscall hook
 
 Application code can stay in blocking POSIX form (`socket` / `connect` / `read` / `write` / `close` / `setsockopt`). The coroutine build `-include`s `app/st_hookdemo/st_posix_alias.h`, which renames those calls to `sys_*`. `libmthread.so` does not define a global `read`, and there is no `LD_PRELOAD`. The same `blocking_client.c`, built without `-include` and without the library, is an ordinary blocking client.
@@ -427,7 +481,7 @@ Current constants: `STACK = 131072` (128KB), `MEM_PAGE_SIZE = 2048` → about **
 | Metric | Status |
 | --- | --- |
 | Per-coroutine stack usage | Formula above (statically computable) |
-| Upper limit for high-concurrency creation | Limited by memory and `RLIMIT_NOFILE`; the event table capacity is `min(rlim_cur, 65535)`, and a `setrlimit` failure only logs a warning (plan/07 D4) |
+| Upper limit for high-concurrency creation | Limited by memory and `RLIMIT_NOFILE`; the event table capacity is `min(rlim_cur, 65535)`, and a `setrlimit` failure only logs a warning (archive-plan-src-refactor D4) |
 | arm64 coroutine switching | Working (`libthread_makecontext` + asm) |
 | arm64 app smoke test | wrk / memcache pass; for DNS, use the local `st_dnsserver` (see `make bench-dns`) |
 | HTTP / DNS QPS | Short-connection curves are in "Performance curves" below (this round, commit `a67127f`). [`reports/baseline-curve.md`](reports/baseline-curve.md) remains the frozen pre-change curve (`e62c158`). Smoke points remain `reports/baseline-http.md` / `baseline-dns.md`. Short-connection results are not keepalive results |
@@ -463,15 +517,15 @@ make bench-curve
 # Known Limitations
 
 - **Coroutine object reclamation**: `StThread` pool reclamation still has a `TODO`; keep an eye on memory when creating large numbers of coroutines over long periods.
-- **True keepalive reuse**: `FreePtr` still calls `HashRemove` before returning the connection to the pool; only honest fd/`Keeplive` semantics are guaranteed (plan/07 D1), and full pool reuse is tracked as a separate project.
+- **True keepalive reuse**: `FreePtr` still calls `HashRemove` before returning the connection to the pool; only honest fd/`Keeplive` semantics are guaranteed (archive-plan-src-refactor D1), and full pool reuse is tracked as a separate project.
 - **`app/st_c.h`**: uses C++ references inside an `extern "C"` block, so it **cannot** be included directly by a pure C compiler.
 - **Coroutines in a single process cannot cross OS threads** (a consequence of the thread-local semantics of `Instance<T>()`).
 - **`Frame::Loop(true)`**: does not return by default once it enters the daemon. The `st_dns` benchmark now uses `st_sleep` to wait for its workers and then exits, so it no longer depends on Loop.
 - **Multiple actions on the same fd**: the memcache example may print `item conflict` warnings; this is a problem with how the example is used, not a ucontext regression.
-- `app/st_c.*` / `app/st_sys.*` are library code semantically, but physically they still live under `app/` (not moved yet); `StServer` no longer includes `app/st_c.h` (plan/07 C4).
+- `app/st_c.*` / `app/st_sys.*` are library code semantically, but physically they still live under `app/` (not moved yet); `StServer` no longer includes `app/st_c.h` (archive-plan-src-refactor C4).
 - **LICENSE**: not yet published in the repository root; for vendored licenses, see [`COPYRIGHT`](COPYRIGHT).
 
-For more execution records, see [`plan/04-regression-checklist.md`](plan/04-regression-checklist.md). For contribution conventions, see [`AGENTS.md`](AGENTS.md).
+For more execution records, see [`openspec/changes/archive/2026-11-30-archive-plan-apps-tests-compat/`](openspec/changes/archive/2026-11-30-archive-plan-apps-tests-compat/). For contribution conventions, see [`AGENTS.md`](AGENTS.md).
 
 # Code Style
 
@@ -488,7 +542,7 @@ Do not read this repository as following "strict Google Style" (differences from
 
 # Contributing
 
-Please read [`AGENTS.md`](AGENTS.md) first. Improvement plans are in [`plan/`](plan/).
+Please read [`AGENTS.md`](AGENTS.md) first. Historical changes and in-flight plans are in [`openspec/changes/`](openspec/changes/).
 
 # License
 

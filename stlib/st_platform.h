@@ -2,7 +2,7 @@
  * Copyright (C) zhoulv2000@163.com
  *
  * 编译期平台选择。业务代码读这里的宏，不要再散落 __APPLE__ / __linux__。
- * 只放宏，不放需要链接的符号。asm.S 仍用编译器预定义宏（见 plan/10）。
+ * 只放宏，不放需要链接的符号。asm.S 仍用编译器预定义宏（见 archive-plan-cross-platform-android）。
  */
 
 #ifndef _ST_PLATFORM_H_
@@ -52,7 +52,7 @@
 #endif
 
 /*
- * 1：dlsym 找真实 syscall，失败则直接调用（plan/10 D7）。
+ * 1：dlsym 找真实 syscall，失败则直接调用（archive-plan-cross-platform-android D7）。
  * 0：不包含 dlfcn.h，REAL_FUNC 直接是系统调用。本期默认 1；
  *    没有 dlfcn 的平台以后再把默认改成 0。
  */
