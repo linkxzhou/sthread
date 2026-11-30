@@ -25,6 +25,7 @@
 #include <map>
 #include <netinet/in.h>
 #include <pthread.h>
+#include <string>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
