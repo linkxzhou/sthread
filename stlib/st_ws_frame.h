@@ -9,6 +9,7 @@
 #define _ST_WS_FRAME_H_
 
 #include "st_def.h"
+#include <stdint.h>
 #include <string.h>
 
 namespace stlib {

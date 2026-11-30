@@ -1,6 +1,7 @@
 #include "app/st_sys.h"
 #include "st_sys.h"
 #include <poll.h>
+#include <sys/socket.h> /* getpeername: EISCONN 连通性判定 */
 
 using namespace sthread;
 
@@ -176,8 +177,26 @@ int st_connect(int fd, const struct sockaddr *addr, int addrlen, int timeout) {
       return -1;
     }
     if (errno == EISCONN) {
-      LOG_WARN("errno = EISCONN");
-      return 0;
+      /* BSD/macOS 对「非阻塞 connect 失败后再 connect」也返回 EISCONN（Linux
+       * 是 EALREADY）。此时 socket 可能并未连通（getpeername 会失败），
+       * 必须以 getpeername 为准，否则把失败的连接当成功返回 0。
+       * 未连通时用 SO_ERROR 还原真实失败原因（如 ECONNREFUSED）。 */
+      struct sockaddr_storage peer;
+      socklen_t plen = sizeof(peer);
+      if (getpeername(fd, (struct sockaddr *)&peer, &plen) == 0) {
+        LOG_TRACE("EISCONN and connected, treat as success");
+        return 0;
+      }
+      int soerr = 0;
+      socklen_t slen = sizeof(soerr);
+      if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &soerr, &slen) == 0 &&
+          soerr != 0) {
+        errno = soerr;
+      } else {
+        errno = ENOTCONN;
+      }
+      LOG_ERROR("EISCONN but not connected, so_error: %d", errno);
+      return -1;
     }
     if (errno == EINTR) {
       continue;

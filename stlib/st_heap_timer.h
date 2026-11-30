@@ -7,6 +7,7 @@
 
 #include "st_heap.h"
 #include "st_util.h"
+#include <stdint.h>
 
 namespace stlib {
 

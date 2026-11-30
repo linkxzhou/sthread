@@ -9,6 +9,7 @@
 #define _ST_SHA1_H_
 
 #include "st_def.h"
+#include <stdint.h>
 #include <string.h>
 
 namespace stlib {

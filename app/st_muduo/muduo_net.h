@@ -9,9 +9,9 @@
 #define _ST_MUDUO_NET_H_
 
 #include "muduo.h"
-#include <string>
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <string>
 #include <sys/socket.h>
 
 namespace stmuduo {

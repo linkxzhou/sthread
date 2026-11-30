@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <stdlib.h>
+#include <sys/select.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/wait.h>
@@ -144,8 +145,8 @@ TEST(StStatus, ScheduleFdsetFailureRollback) {
   invalid.SetOsfd(-1);
   invalid.EnableInput();
   CPP_TAILQ_INSERT_TAIL(&fdset, &invalid, m_next_);
-  ASSERT_TRUE(!GlobalEventSchedule()->Schedule(
-      thread, &fdset, NULL, stlib::Util::TimeMs() + 10));
+  ASSERT_TRUE(!GlobalEventSchedule()->Schedule(thread, &fdset, NULL,
+                                               stlib::Util::TimeMs() + 10));
   ASSERT_TRUE(CPP_TAILQ_SIZE(&fdset) == 1);
   ASSERT_TRUE(CPP_TAILQ_FIRST(&fdset) == &invalid);
   ASSERT_TRUE(CPP_TAILQ_EMPTY(&thread->GetFdSet()));
@@ -381,6 +382,38 @@ TEST(StStatus, UdpRecvfromTimeout) {
 }
 
 TEST(StStatus, ConnectBlackholeTimeout) {
+  /* 前置探测：TEST-NET 黑洞地址在 VPN/透明代理环境会被网关代答，
+   * 连接真的建立（getpeername 成功），黑洞不再黑洞。探测到该情况
+   * 就跳过本用例，避免环境误报。 */
+  {
+    int pfd = socket(AF_INET, SOCK_STREAM, 0);
+    ASSERT_TRUE(pfd >= 0);
+    int pfl = fcntl(pfd, F_GETFL, 0);
+    fcntl(pfd, F_SETFL, pfl | O_NONBLOCK);
+    struct sockaddr_in pd;
+    memset(&pd, 0, sizeof(pd));
+    pd.sin_family = AF_INET;
+    pd.sin_port = htons(81);
+    pd.sin_addr.s_addr = htonl(0xC0000201);
+    errno = 0;
+    (void)connect(pfd, (struct sockaddr *)&pd, sizeof(pd));
+    fd_set w;
+    struct timeval tv;
+    FD_ZERO(&w);
+    FD_SET(pfd, &w);
+    tv.tv_sec = 1;
+    tv.tv_usec = 0;
+    if (select(pfd + 1, NULL, &w, NULL, &tv) > 0 && FD_ISSET(pfd, &w)) {
+      struct sockaddr_storage peer;
+      socklen_t plen = sizeof(peer);
+      if (getpeername(pfd, (struct sockaddr *)&peer, &plen) == 0) {
+        close(pfd);
+        printf("skip: 192.0.2.1 answered (VPN/proxy env), not a blackhole\n");
+        return;
+      }
+    }
+    close(pfd);
+  }
   ASSERT_TRUE(st_init_frame());
   st_set_hook_flag();
   int fd = socket(AF_INET, SOCK_STREAM, 0);

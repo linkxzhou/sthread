@@ -78,6 +78,39 @@ static void fill_dst(struct sockaddr_in *dst, int port) {
   dst->sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 }
 
+/* 把客户端 fd 绑到 loopback 的随机源端口，且保证 != 目标端口。
+ * 不绑源地址时，内核可能把刚释放的目标端口分配给源端口，
+ * 触发 TCP 自连（simultaneous open 到自己）握手成功，
+ * EISCONN 后 st_connect 返回 0，ECONNREFUSED 断言必挂。 */
+static int bind_src_excluding(int fd, int avoid_port) {
+  struct sockaddr_in addr;
+  socklen_t alen;
+  int try_;
+  memset(&addr, 0, sizeof(addr));
+  addr.sin_family = AF_INET;
+  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  for (try_ = 0; try_ < 16; try_++) {
+    addr.sin_port = 0; /* 让内核随机分配 */
+    if (::bind(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
+      return -1;
+    }
+    alen = sizeof(addr);
+    if (::getsockname(fd, (struct sockaddr *)&addr, &alen) != 0) {
+      return -1;
+    }
+    if (ntohs(addr.sin_port) != avoid_port) {
+      return 0;
+    }
+    /* 撞上目标端口：换一个 fd 重新抽 */
+    ::close(fd);
+    fd = ::socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) {
+      return -1;
+    }
+  }
+  return fd < 0 ? -1 : 0;
+}
+
 static StEventItem *watch_fd(int fd, int readable) {
   StEventItem *item = Instance<UtilPtrPool<StEventItem> >()->AllocPtr();
   if (item == NULL) {
@@ -194,6 +227,7 @@ TEST(StStatus, ConnectRefused) {
   ASSERT_TRUE(st_init_frame());
   fd = sys_socket(AF_INET, SOCK_STREAM, 0);
   ASSERT_TRUE(fd >= 0);
+  ASSERT_TRUE(bind_src_excluding(fd, port) == 0);
   item = watch_fd(fd, 0);
   ASSERT_TRUE(item != NULL);
   fill_dst(&dst, port);
