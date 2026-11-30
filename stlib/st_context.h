@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 enum {
-  STACK = 131072 /* 128KiB。archive-plan-performance-optimization：替代 260096。ty/tx 与 ss_sp 余量不变 */
+  STACK = 131072 /* 128KiB。perf-opt：替代 260096。ty/tx 与 ss_sp 余量不变 */
 };
 
 #ifndef uchar
