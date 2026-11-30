@@ -211,6 +211,9 @@ clean:
 	@$(MAKE) -C app/st_redisclient clean
 	@$(MAKE) -C app/st_httpproxy clean
 	@$(MAKE) -C app/st_chat clean
+	@$(MAKE) -C app/st_muduo clean
+	@$(MAKE) -C app/st_uws clean
+	@$(MAKE) -C app/st_skynet clean
 	@rm -f libmthread.a libmthread.so
 	@rm -f app/st_wrk/wrk
 	@rm -rf *.dSYM

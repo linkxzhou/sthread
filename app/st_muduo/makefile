@@ -19,7 +19,7 @@ st_muduo_daytime: daytime_client.cc muduo.h $(ST_ROOT)/libmthread.a
 	$(CC) daytime_client.cc $(INCLUDE) $(FLAGS) $(LIBS) -o st_muduo_daytime
 
 clean:
-	@rm -rf st_muduo_probe st_muduo_echo st_muduo_daytime *.dSYM
+	@rm -rf st_muduo_probe st_muduo_echo st_muduo_daytime st_muduo_timer *.dSYM
 
 st_muduo_timer: timer_test.cc muduo.h muduo_net.h $(ST_ROOT)/libmthread.a
 	$(CC) timer_test.cc $(INCLUDE) $(FLAGS) $(LIBS) -o st_muduo_timer
